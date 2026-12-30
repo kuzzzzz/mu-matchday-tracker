@@ -22,6 +22,8 @@ export const S = {
   injuriesRef: null,
   discussRef: null,
   db: null,
+  /** Live feed status for scores/highlights */
+  feed: { apiFootball: null, scoreboard: null, highlights: null, lastRun: null },
 };
 
 try {

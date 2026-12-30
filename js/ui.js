@@ -168,6 +168,11 @@ ${renderDialog()}`;
       saveBtn.addEventListener('click',async()=>{
         const muVal=root.querySelector(`#mu-${f.id}`).value,oppVal=root.querySelector(`#opp-${f.id}`).value,hlVal=root.querySelector(`#hl-${f.id}`).value;
         if(muVal===''||oppVal==='')return;
+        const muN=+muVal,oppN=+oppVal;
+        if(!Number.isFinite(muN)||!Number.isFinite(oppN)||muN<0||oppN<0||muN>20||oppN>20){
+          alert('Enter a realistic score (0–20 for each side).');
+          return;
+        }
         saveBtn.disabled=true;
         try{
           if(!isMatchFinished(f)){

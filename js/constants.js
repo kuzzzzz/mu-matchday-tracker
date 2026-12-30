@@ -27,7 +27,9 @@ export const HIGHLIGHT_IDS = {
   2: { id: 'o5IagQpM_kE' },
   3: { id: 'ArGkIfatGGc', extended: 'AUwVEwf57ic' },
   101: { id: 'ch_4efPW8xc', extended: 'KorfGTwtqzg' },
-  4: { id: 'n72HGVMWzVE' }, /* City — keep search fallback if wrong; override below when known */
+  4: { id: 'De2YdZcJgy0' },
+  5: { id: 'Iw-n4AhB960' },
+  6: { id: '7rjYwH4YiUA' },
   102: { id: 'ucqlKASLRzA' },
   7: { id: 'YaEKYzk06_g' },
   103: { id: 'dPsTHDH5caE' },

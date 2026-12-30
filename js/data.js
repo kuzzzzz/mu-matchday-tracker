@@ -176,8 +176,8 @@ export function correctKnownResults(){
     S.records[key]={
       mu,opp,auto:true,
       highlight:known.highlight||`Full time · Man United ${mu}–${opp} ${f.opp}.`,
-      videoId:hl?.id||null,
-      videoExtended:hl?.extended||null,
+      videoId:hl?.id||prev?.videoId||null,
+      videoExtended:hl?.extended||prev?.videoExtended||null,
       source:'known'
     };
     if(f.id!==key && S.records[f.id]) delete S.records[f.id];
@@ -197,20 +197,7 @@ export async function autoImportResults(){
     const rec=S.records[f.id]||S.records[String(f.id)];
     return !(rec&&rec.mu!==undefined) && isOnOrAfterMatchDay(f);
   });
-  if(!toCheck.length){
-    for(const f of FIXTURES){
-      const key=String(f.id),rec=S.records[key];
-      if(!rec||rec.mu===undefined)continue;
-      const known=HIGHLIGHT_IDS[f.id];
-      if(known&&(!rec.videoId||rec.videoId!==known.id)){
-        rec.videoId=known.id;rec.videoExtended=known.extended||null;changed=true;
-      }
-    }
-    if(changed){try{await saveData()}catch(_){}}
-    return;
-  }
-
-  /* Group by fixture date, then try that day ±1 if needed */
+  /* Scoreboard only for fixtures still missing a score */
   for(const fixture of toCheck){
     if(S.records[String(fixture.id)]?.mu!==undefined)continue;
     const base=parseFixtureDate(fixture.date);
@@ -227,6 +214,7 @@ export async function autoImportResults(){
     }
   }
 
+  /* Always attach / correct highlight videos for played fixtures */
   for(const f of FIXTURES){
     const key=String(f.id),rec=S.records[key];
     if(!rec||rec.mu===undefined)continue;

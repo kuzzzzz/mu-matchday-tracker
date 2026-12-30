@@ -5,15 +5,16 @@ export const firebaseConfig = {apiKey:"AIzaSyBZ_KO97a6ZjIdQDKADwJD9J5bv0ozfrPs",
 
 export const API_BASE = 'https://worldcup26.ir/get/soccer/eng.1';
 
-/** API-Football (api-sports.io) — UCL + multi-comp scores
+/** API-Football (api-sports.io) — automated PL + UCL (+ cups) score feed
  *  1. Free key: https://dashboard.api-football.com/register
- *  2. Paste into API_FOOTBALL_KEY below, OR set localStorage key `mu-api-football-key`
- *  Free tier ~100 req/day — we only call once per page load for unfinished UCL fixtures.
+ *  2. Paste into API_FOOTBALL_KEY below, OR: localStorage.setItem('mu-api-football-key', 'KEY')
+ *  Free tier ~100 req/day — one team/season call per page load when fixtures still need scores.
  */
 export const API_FOOTBALL_BASE = 'https://v3.football.api-sports.io';
 export const API_FOOTBALL_KEY = ''; // paste key here or use localStorage
 export const API_FOOTBALL_MU_ID = 33;       // Manchester United
 export const API_FOOTBALL_UCL_ID = 2;       // UEFA Champions League
+export const API_FOOTBALL_PL_ID = 39;        // Premier League
 export const API_FOOTBALL_SEASON = 2026;    // 2026/27 season year
 export const PIPED = 'https://api.piped.private.coffee';
 export const RSS2JSON = 'https://api.rss2json.com/v1/api.json?rss_url=';
@@ -105,7 +106,7 @@ export const FIXTURES = [
   { id: 19, gw: 19, date: 'Sat 2 Jan 2027', opp: 'Brighton', venue: 'A', comp: 'PL' },
   { id: 20, gw: 20, date: 'Wed 6 Jan 2027', opp: 'Newcastle', venue: 'H', comp: 'PL' },
   { id: 21, gw: 21, date: 'Sat 16 Jan 2027', opp: 'Aston Villa', venue: 'A', comp: 'PL' },
-  { id: 107, gw: null, date: 'Wed 20 Jan 2027', opp: 'Bayern Munich', venue: 'H', comp: 'UCL', md: 7 },
+  { id: 107, gw: null, date: 'Wed 20 Jan 2027', opp: 'Bayern Munich', venue: 'H', comp: 'PL' },
   { id: 22, gw: 22, date: 'Sat 24 Jan 2027', opp: 'Liverpool', venue: 'H', comp: 'PL' },
   { id: 108, gw: null, date: 'Wed 27 Jan 2027', opp: 'Villarreal', venue: 'A', comp: 'UCL', md: 8 },
   { id: 23, gw: 23, date: 'Sat 30 Jan 2027', opp: 'Brentford', venue: 'A', comp: 'PL' },

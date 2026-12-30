@@ -151,19 +151,24 @@ function applyScoreboardEvents(events, fixtures){
 }
 
 export async function autoImportResults(){
-  /* Seed curated results (UCL + date-mismatch safety net) */
+  /* Seed / correct curated results — KNOWN_RESULTS always win over stale manual or wrong auto scores */
   let changed=false;
   for(const f of FIXTURES){
     const key=String(f.id);
-    if(S.records[key]?.mu!==undefined)continue;
     const known=KNOWN_RESULTS[f.id]||KNOWN_RESULTS[key];
     if(!known)continue;
     if(!isOnOrAfterMatchDay(f))continue;
+    const prev=S.records[key]||S.records[f.id];
+    const mu=+known.mu, opp=+known.opp;
+    const mismatch=!prev || prev.mu===undefined || +prev.mu!==mu || +prev.opp!==opp;
+    if(!mismatch)continue;
     const hl=HIGHLIGHT_IDS[f.id];
     S.records[key]={
-      mu:+known.mu,opp:+known.opp,auto:true,
-      highlight:known.highlight||`Full time · Man United ${known.mu}–${known.opp} ${f.opp}.`,
-      videoId:hl?.id||null,videoExtended:hl?.extended||null
+      mu,opp,auto:true,
+      highlight:known.highlight||`Full time · Man United ${mu}–${opp} ${f.opp}.`,
+      videoId:hl?.id||prev?.videoId||null,
+      videoExtended:hl?.extended||prev?.videoExtended||null,
+      source:'known'
     };
     changed=true;
   }

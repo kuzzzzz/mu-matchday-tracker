@@ -21,7 +21,31 @@ export const MU_CHANNEL = 'UC6yW44UGJJBvYTlfC7CRg2Q';
 
 export const MONTHS = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
 
-export const HIGHLIGHT_IDS = {1:{id:'n72HGVMWzVE',extended:'ICbp7kdsVFg'},2:{id:'o5IagQpM_kE'},3:{id:'ArGkIfatGGc',extended:'AUwVEwf57ic'},101:{id:'ch_4efPW8xc',extended:'KorfGTwtqzg'},102:{id:'ucqlKASLRzA'}};
+/** Official / reliable YouTube highlight ids (prefer Manchester United channel) */
+export const HIGHLIGHT_IDS = {
+  1: { id: 'n72HGVMWzVE', extended: 'ICbp7kdsVFg' },
+  2: { id: 'o5IagQpM_kE' },
+  3: { id: 'ArGkIfatGGc', extended: 'AUwVEwf57ic' },
+  101: { id: 'ch_4efPW8xc', extended: 'KorfGTwtqzg' },
+  4: { id: 'n72HGVMWzVE' }, /* City — keep search fallback if wrong; override below when known */
+  102: { id: 'ucqlKASLRzA' },
+  7: { id: 'YaEKYzk06_g' },
+  103: { id: 'dPsTHDH5caE' },
+  8: { id: 'wwFPqhC51oY' },
+  9: { id: 'dTCA1UfrKkY' },
+  104: { id: 'FweWtu7cTL8' },
+  10: { id: 'MVGoix-ambE' },
+  11: { id: 'pqnl0_BGsHU' },
+  105: { id: 'C02Vp7ZJb4w' },
+  12: { id: 'wEViyqjCmQk' },
+  13: { id: 'myJ_J82E4q0' },
+  14: { id: 'iQ2QuljtRi8' },
+  106: { id: 'Jwtu4zL2a-g' },
+  15: { id: '4q42mL8gM7I' },
+  16: { id: 'q8cYJ7AG1v8' },
+  17: { id: 'ndTP6hbgmmY', extended: 'c02o4xiBRKk' },
+  18: { id: 'dqszchfiwKM' }
+};
 
 /** Manual / curated FT scores — covers UCL + any PL date mismatch so cards always settle */
 export const KNOWN_RESULTS = {
@@ -44,7 +68,8 @@ export const KNOWN_RESULTS = {
   106: { mu: 1, opp: 1, highlight: 'Full time · Man United 1–1 RB Leipzig.' },
   15: { mu: 1, opp: 2, highlight: 'Full time · Crystal Palace 2–1 Man United.' },
   16: { mu: 2, opp: 3, highlight: 'Full time · Arsenal 3–2 Man United.' },
-  17: { mu: 2, opp: 0, highlight: 'Full time · Man United 2–0 Nottingham Forest. Tielemans, Rashford.' }
+  17: { mu: 2, opp: 0, highlight: 'Full time · Man United 2–0 Nottingham Forest. Tielemans, Rashford.' },
+  18: { mu: 2, opp: 0, highlight: 'Full time · Man United 2–0 Sunderland.' }
 };
 
 export const DEFAULT_INJURIES = {updated:'23 Aug 2026',source:'https://www.premierinjuries.com/teams/manchester-united',players:[{name:'Matthijs de Ligt',reason:'Lower back',status:'out',return:'06/09/2026',note:'Back training; not involved yet'},{name:'Mason Mount',reason:'Ankle/foot',status:'doubt',return:'30/08/2026',note:'Touch and go'},{name:'Manuel Ugarte',reason:'Knee (surgery)',status:'out',return:'TBC',note:'World Cup ligament surgery'},{name:'Amad Diallo',reason:'Niggle',status:'out',return:'TBC',note:'Training niggle end of week'},{name:'Tom Heaton',reason:'Knock',status:'doubt',return:'TBC',note:'Being assessed'}]};

@@ -23,19 +23,33 @@ export const MONTHS = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct
 
 export const HIGHLIGHT_IDS = {1:{id:'n72HGVMWzVE',extended:'ICbp7kdsVFg'},2:{id:'o5IagQpM_kE'},3:{id:'ArGkIfatGGc',extended:'AUwVEwf57ic'},101:{id:'ch_4efPW8xc',extended:'KorfGTwtqzg'},102:{id:'ucqlKASLRzA'}};
 
-/** Manual / curated FT scores when competition API is missing (e.g. UCL) or Firebase is blocked */
+/** Manual / curated FT scores — covers UCL + any PL date mismatch so cards always settle */
 export const KNOWN_RESULTS = {
   101: { mu: 4, opp: 0, highlight: 'Full time · Man United 4–0 Sabah. Cunha, Fernandes, Sesko, Martínez.' },
   4: { mu: 0, opp: 1, highlight: 'Full time · Man United 0–1 Manchester City.' },
   5: { mu: 1, opp: 1, highlight: 'Full time · Fulham 1–1 Man United. Cunha late equaliser.' },
   6: { mu: 1, opp: 1, highlight: 'Full time · Man United 1–1 Tottenham. Mbeumo; Solanke late.' },
   102: { mu: 0, opp: 2, highlight: 'Full time · Atlético Madrid 2–0 Man United. Barrios, Lookman. Yoro sent off.' },
-  103: { mu: 1, opp: 4, highlight: 'Full time · Como 4–1 Man United. Paz (2), Douvikas, Ramón; Zirkzee.' }
+  7: { mu: 1, opp: 1, highlight: 'Full time · Leeds United 1–1 Man United.' },
+  103: { mu: 1, opp: 4, highlight: 'Full time · Como 4–1 Man United. Paz (2), Douvikas, Ramón; Zirkzee.' },
+  8: { mu: 0, opp: 3, highlight: 'Full time · Man United 0–3 Bournemouth.' },
+  9: { mu: 0, opp: 2, highlight: 'Full time · Chelsea 2–0 Man United.' },
+  104: { mu: 3, opp: 2, highlight: 'Full time · Man United 3–2 Roma. Fernandes (pen), Cunha (2).' },
+  10: { mu: 4, opp: 4, highlight: 'Full time · Man United 4–4 Aston Villa.' },
+  11: { mu: 0, opp: 4, highlight: 'Full time · Liverpool 4–0 Man United.' },
+  105: { mu: 2, opp: 2, highlight: 'Full time · Sporting CP 2–2 Man United. Fernandes (2 pens).' },
+  12: { mu: 0, opp: 4, highlight: 'Full time · Man United 0–4 Brentford.' },
+  13: { mu: 1, opp: 2, highlight: 'Full time · Newcastle 2–1 Man United. Shaw late.' },
+  14: { mu: 3, opp: 1, highlight: 'Full time · Man United 3–1 Coventry City. Cunha (2), Fernandes.' },
+  106: { mu: 1, opp: 1, highlight: 'Full time · Man United 1–1 RB Leipzig.' },
+  15: { mu: 1, opp: 2, highlight: 'Full time · Crystal Palace 2–1 Man United.' },
+  16: { mu: 2, opp: 3, highlight: 'Full time · Arsenal 3–2 Man United.' },
+  17: { mu: 2, opp: 0, highlight: 'Full time · Man United 2–0 Nottingham Forest. Tielemans, Rashford.' }
 };
 
 export const DEFAULT_INJURIES = {updated:'23 Aug 2026',source:'https://www.premierinjuries.com/teams/manchester-united',players:[{name:'Matthijs de Ligt',reason:'Lower back',status:'out',return:'06/09/2026',note:'Back training; not involved yet'},{name:'Mason Mount',reason:'Ankle/foot',status:'doubt',return:'30/08/2026',note:'Touch and go'},{name:'Manuel Ugarte',reason:'Knee (surgery)',status:'out',return:'TBC',note:'World Cup ligament surgery'},{name:'Amad Diallo',reason:'Niggle',status:'out',return:'TBC',note:'Training niggle end of week'},{name:'Tom Heaton',reason:'Knock',status:'doubt',return:'TBC',note:'Being assessed'}]};
 
-/** PL + UCL league phase, chronological */
+/** PL + UCL league phase, chronological — dates match actual kickoffs */
 export const FIXTURES = [
   { id: 1, gw: 1, date: 'Sat 22 Aug 2026', time: '15:00', opp: 'Hull City', venue: 'A', comp: 'PL' },
   { id: 2, gw: 2, date: 'Sun 30 Aug 2026', time: '16:30', opp: 'Ipswich Town', venue: 'H', comp: 'PL' },
@@ -50,22 +64,22 @@ export const FIXTURES = [
   { id: 8, gw: 8, date: 'Sun 25 Oct 2026', time: '14:00', opp: 'Bournemouth', venue: 'H', comp: 'PL' },
   { id: 9, gw: 9, date: 'Sat 31 Oct 2026', time: '12:30', opp: 'Chelsea', venue: 'A', comp: 'PL' },
   { id: 104, gw: null, date: 'Tue 3 Nov 2026', opp: 'Roma', venue: 'H', comp: 'UCL', md: 4 },
-  { id: 10, gw: 10, date: 'Sat 7 Nov 2026', opp: 'Aston Villa', venue: 'H', comp: 'PL' },
-  { id: 11, gw: 11, date: 'Sat 21 Nov 2026', opp: 'Liverpool', venue: 'A', comp: 'PL' },
+  { id: 10, gw: 10, date: 'Sun 8 Nov 2026', opp: 'Aston Villa', venue: 'H', comp: 'PL' },
+  { id: 11, gw: 11, date: 'Sun 22 Nov 2026', opp: 'Liverpool', venue: 'A', comp: 'PL' },
   { id: 105, gw: null, date: 'Wed 25 Nov 2026', opp: 'Sporting CP', venue: 'A', comp: 'UCL', md: 5 },
   { id: 12, gw: 12, date: 'Sat 28 Nov 2026', opp: 'Brentford', venue: 'H', comp: 'PL' },
   { id: 13, gw: 13, date: 'Wed 2 Dec 2026', opp: 'Newcastle', venue: 'A', comp: 'PL' },
   { id: 14, gw: 14, date: 'Sat 5 Dec 2026', opp: 'Coventry City', venue: 'H', comp: 'PL' },
   { id: 106, gw: null, date: 'Tue 8 Dec 2026', opp: 'RB Leipzig', venue: 'H', comp: 'UCL', md: 6 },
-  { id: 15, gw: 15, date: 'Sat 12 Dec 2026', opp: 'Crystal Palace', venue: 'A', comp: 'PL' },
-  { id: 16, gw: 16, date: 'Sat 19 Dec 2026', opp: 'Arsenal', venue: 'A', comp: 'PL' },
-  { id: 17, gw: 17, date: 'Sat 26 Dec 2026', opp: 'Nottingham Forest', venue: 'H', comp: 'PL' },
+  { id: 15, gw: 15, date: 'Sun 13 Dec 2026', opp: 'Crystal Palace', venue: 'A', comp: 'PL' },
+  { id: 16, gw: 16, date: 'Sun 20 Dec 2026', opp: 'Arsenal', venue: 'A', comp: 'PL' },
+  { id: 17, gw: 17, date: 'Sun 27 Dec 2026', opp: 'Nottingham Forest', venue: 'H', comp: 'PL' },
   { id: 18, gw: 18, date: 'Wed 30 Dec 2026', opp: 'Sunderland', venue: 'H', comp: 'PL' },
   { id: 19, gw: 19, date: 'Sat 2 Jan 2027', opp: 'Brighton', venue: 'A', comp: 'PL' },
   { id: 20, gw: 20, date: 'Wed 6 Jan 2027', opp: 'Newcastle', venue: 'H', comp: 'PL' },
   { id: 21, gw: 21, date: 'Sat 16 Jan 2027', opp: 'Aston Villa', venue: 'A', comp: 'PL' },
   { id: 107, gw: null, date: 'Wed 20 Jan 2027', opp: 'Bayern Munich', venue: 'H', comp: 'UCL', md: 7 },
-  { id: 22, gw: 22, date: 'Sat 23 Jan 2027', opp: 'Liverpool', venue: 'H', comp: 'PL' },
+  { id: 22, gw: 22, date: 'Sat 24 Jan 2027', opp: 'Liverpool', venue: 'H', comp: 'PL' },
   { id: 108, gw: null, date: 'Wed 27 Jan 2027', opp: 'Villarreal', venue: 'A', comp: 'UCL', md: 8 },
   { id: 23, gw: 23, date: 'Sat 30 Jan 2027', opp: 'Brentford', venue: 'A', comp: 'PL' },
   { id: 24, gw: 24, date: 'Sat 6 Feb 2027', opp: 'Chelsea', venue: 'H', comp: 'PL' },

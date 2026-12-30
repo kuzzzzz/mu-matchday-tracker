@@ -106,7 +106,7 @@ export const FIXTURES = [
   { id: 19, gw: 19, date: 'Sat 2 Jan 2027', opp: 'Brighton', venue: 'A', comp: 'PL' },
   { id: 20, gw: 20, date: 'Wed 6 Jan 2027', opp: 'Newcastle', venue: 'H', comp: 'PL' },
   { id: 21, gw: 21, date: 'Sat 16 Jan 2027', opp: 'Aston Villa', venue: 'A', comp: 'PL' },
-  { id: 107, gw: null, date: 'Wed 20 Jan 2027', opp: 'Bayern Munich', venue: 'H', comp: 'PL' },
+  { id: 107, gw: null, date: 'Wed 20 Jan 2027', opp: 'Bayern Munich', venue: 'H', comp: 'UCL', md: 7 },
   { id: 22, gw: 22, date: 'Sat 24 Jan 2027', opp: 'Liverpool', venue: 'H', comp: 'PL' },
   { id: 108, gw: null, date: 'Wed 27 Jan 2027', opp: 'Villarreal', venue: 'A', comp: 'UCL', md: 8 },
   { id: 23, gw: 23, date: 'Sat 30 Jan 2027', opp: 'Brentford', venue: 'A', comp: 'PL' },

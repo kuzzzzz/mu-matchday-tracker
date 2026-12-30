@@ -1,11 +1,11 @@
 /**
- * data.js — Firebase writes + external fetches
+ * data.js — Firebase writes + external fetches + automated sports feeds
  */
 import { ref, set, push } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js';
 import {
   API_BASE, PIPED, RSS2JSON, MU_CHANNEL, HIGHLIGHT_IDS, KNOWN_RESULTS, DEFAULT_INJURIES, FIXTURES,
   STORAGE_KEY, NICK_KEY,
-  API_FOOTBALL_BASE, API_FOOTBALL_KEY, API_FOOTBALL_MU_ID, API_FOOTBALL_UCL_ID, API_FOOTBALL_SEASON
+  API_FOOTBALL_BASE, API_FOOTBALL_KEY, API_FOOTBALL_MU_ID, API_FOOTBALL_UCL_ID, API_FOOTBALL_PL_ID, API_FOOTBALL_SEASON
 } from './constants.js';
 import { S } from './state.js';
 import {
@@ -36,76 +36,113 @@ function apiFootballKey(){
 }
 
 /**
- * Pull finished UCL results for United from API-Football and map onto FIXTURES.
- * One request: team + league + season + status FT.
+ * Map one API-Football fixture row onto a local FIXTURES entry.
+ * Matches by opponent name + date (±3 days). Competition soft-check when both known.
  */
-export async function importUclFromApiFootball(){
+function matchApiRowToFixture(row, pending){
+  const home=row.teams?.home?.name||'';
+  const away=row.teams?.away?.name||'';
+  const homeId=row.teams?.home?.id;
+  const isHome=homeId===API_FOOTBALL_MU_ID;
+  const oppName=isHome?away:home;
+  const leagueId=row.league?.id;
+  const apiD=row.fixture?.date?new Date(row.fixture.date):null;
+  return pending.find(fixture=>{
+    if(S.records[String(fixture.id)]?.mu!==undefined)return false;
+    if(!namesMatch(oppName,fixture.opp)&&!namesMatch(fixture.opp,oppName))return false;
+    if(fixture.comp==='UCL' && leagueId && leagueId!==API_FOOTBALL_UCL_ID)return false;
+    if(fixture.comp==='PL' && leagueId && leagueId!==API_FOOTBALL_PL_ID)return false;
+    try{
+      const fd=parseFixtureDate(fixture.date);
+      if(apiD&&fd){
+        const diff=Math.abs(apiD-fd);
+        if(diff>3*24*3600*1000)return false;
+      }
+    }catch(_){}
+    return true;
+  })||null;
+}
+
+function applyApiFootballRow(row, fixture){
+  const homeId=row.teams?.home?.id;
+  const isHome=homeId===API_FOOTBALL_MU_ID;
+  const gh=+row.goals?.home, ga=+row.goals?.away;
+  if(Number.isNaN(gh)||Number.isNaN(ga))return false;
+  const muScore=isHome?gh:ga;
+  const oppScore=isHome?ga:gh;
+  const oppLabel=isHome?(row.teams?.away?.name||fixture.opp):(row.teams?.home?.name||fixture.opp);
+  const hl=HIGHLIGHT_IDS[fixture.id];
+  const keyId=String(fixture.id);
+  const prev=S.records[keyId];
+  const hlText=fixture.venue==='H'
+    ?`Full time · Man United ${muScore}–${oppScore} ${oppLabel}.`
+    :`Full time · ${oppLabel} ${oppScore}–${muScore} Man United.`;
+  S.records[keyId]={
+    mu:muScore,opp:oppScore,auto:true,
+    highlight:hlText,
+    videoId:hl?.id||prev?.videoId||null,
+    videoExtended:hl?.extended||prev?.videoExtended||null,
+    source:'api-football',
+    kickoff:row.fixture?.date||null
+  };
+  return true;
+}
+
+/**
+ * Unified sports feed: all finished United fixtures this season (PL + UCL + cups).
+ * One request when key is set. Falls back silently if no key / rate limit.
+ */
+export async function importFromApiFootball(){
   const key=apiFootballKey();
   if(!key){
-    console.info('API-Football: no key — set API_FOOTBALL_KEY or localStorage mu-api-football-key');
+    if(S.feed)S.feed.apiFootball='no-key';
     return false;
   }
   const pending=FIXTURES.filter(f=>{
-    if(f.comp!=='UCL')return false;
     const rec=S.records[f.id]||S.records[String(f.id)];
     return !(rec&&rec.mu!==undefined) && isOnOrAfterMatchDay(f);
   });
-  if(!pending.length)return false;
+  if(!pending.length){
+    if(S.feed)S.feed.apiFootball='up-to-date';
+    return false;
+  }
 
-  const url=`${API_FOOTBALL_BASE}/fixtures?team=${API_FOOTBALL_MU_ID}&league=${API_FOOTBALL_UCL_ID}&season=${API_FOOTBALL_SEASON}&status=FT-AET-PEN`;
+  const url=`${API_FOOTBALL_BASE}/fixtures?team=${API_FOOTBALL_MU_ID}&season=${API_FOOTBALL_SEASON}&status=FT-AET-PEN`;
   let data;
   try{
     const res=await fetch(url,{headers:{'x-apisports-key':key}});
-    if(!res.ok){console.warn('API-Football UCL',res.status);return false}
+    if(!res.ok){
+      console.warn('API-Football',res.status);
+      if(S.feed)S.feed.apiFootball='http-'+res.status;
+      return false;
+    }
     data=await res.json();
-  }catch(e){console.warn('API-Football UCL fetch',e);return false}
+  }catch(e){
+    console.warn('API-Football fetch',e);
+    if(S.feed)S.feed.apiFootball='error';
+    return false;
+  }
 
   if(data?.errors && Object.keys(data.errors).length){
     console.warn('API-Football errors',data.errors);
+    if(S.feed)S.feed.apiFootball='api-error';
     return false;
   }
   const rows=data?.response||[];
-  let changed=false;
-  for(const fixture of pending){
-    const keyId=String(fixture.id);
-    if(S.records[keyId]?.mu!==undefined)continue;
-    const match=rows.find(row=>{
-      const home=row.teams?.home?.name||'';
-      const away=row.teams?.away?.name||'';
-      const oppName=fixture.venue==='H'?away:home;
-      if(!namesMatch(oppName,fixture.opp)&&!namesMatch(fixture.opp,oppName))return false;
-      try{
-        const fd=parseFixtureDate(fixture.date);
-        const apiD=row.fixture?.date?new Date(row.fixture.date):null;
-        if(apiD&&fd){
-          const diff=Math.abs(apiD-fd);
-          if(diff>3*24*3600*1000)return false;
-        }
-      }catch(_){}
-      return true;
-    });
-    if(!match)continue;
-    const homeId=match.teams?.home?.id;
-    const isHome=homeId===API_FOOTBALL_MU_ID;
-    const gh=+match.goals?.home, ga=+match.goals?.away;
-    if(Number.isNaN(gh)||Number.isNaN(ga))continue;
-    const muScore=isHome?gh:ga;
-    const oppScore=isHome?ga:gh;
-    const oppLabel=isHome?(match.teams?.away?.name||fixture.opp):(match.teams?.home?.name||fixture.opp);
-    const hl=HIGHLIGHT_IDS[fixture.id];
-    const hlText=fixture.venue==='H'
-      ?`Full time · Man United ${muScore}–${oppScore} ${oppLabel}.`
-      :`Full time · ${oppLabel} ${oppScore}–${muScore} Man United.`;
-    S.records[keyId]={
-      mu:muScore,opp:oppScore,auto:true,
-      highlight:hlText,
-      videoId:hl?.id||null,videoExtended:hl?.extended||null,
-      source:'api-football'
-    };
-    changed=true;
+  let changed=false, filled=0;
+  for(const row of rows){
+    const fixture=matchApiRowToFixture(row, pending);
+    if(!fixture)continue;
+    if(applyApiFootballRow(row, fixture)){changed=true;filled++}
   }
+  if(S.feed)S.feed.apiFootball=filled?`ok:${filled}`:'ok:0';
   if(changed){try{await saveData()}catch(_){}}
   return changed;
+}
+
+/** @deprecated use importFromApiFootball */
+export async function importUclFromApiFootball(){
+  return importFromApiFootball();
 }
 
 function ymdOffsets(baseDate){
@@ -142,7 +179,7 @@ function applyScoreboardEvents(events, fixtures){
         const hlText=fixture.venue==='H'
           ?`Full time · Man United ${muScore}–${oppScore} ${oppName}.`
           :`Full time · ${oppName} ${oppScore}–${muScore} Man United.`;
-        S.records[key]={mu:muScore,opp:oppScore,auto:true,highlight:hlText,videoId:known?.id||null,videoExtended:known?.extended||null};
+        S.records[key]={mu:muScore,opp:oppScore,auto:true,highlight:hlText,videoId:known?.id||null,videoExtended:known?.extended||null,source:'scoreboard'};
         changed=true;
       }
     }
@@ -158,7 +195,7 @@ function isSaneScore(v){
 
 /**
  * Force KNOWN_RESULTS onto records whenever stored score is missing, wrong, or absurd.
- * Call after Firebase load so manual/stale cloud data cannot stick (e.g. Roma 4–53).
+ * Call after Firebase load so manual/stale cloud data cannot stick.
  */
 export function correctKnownResults(){
   let changed=false;
@@ -190,14 +227,15 @@ export async function autoImportResults(){
   let changed=correctKnownResults();
   if(changed){try{await saveData()}catch(_){}}
 
-  /* UCL via API-Football (when key is set) */
-  try{await importUclFromApiFootball()}catch(e){console.warn('UCL import',e)}
+  /* Live scores: API-Football (PL+UCL) when key set, else free scoreboard below */
+  try{await importFromApiFootball()}catch(e){console.warn('API-Football import',e)}
 
   const toCheck=FIXTURES.filter(f=>{
     const rec=S.records[f.id]||S.records[String(f.id)];
     return !(rec&&rec.mu!==undefined) && isOnOrAfterMatchDay(f);
   });
-  /* Scoreboard only for fixtures still missing a score */
+  let sbFilled=0;
+  /* Free PL scoreboard for anything still missing */
   for(const fixture of toCheck){
     if(S.records[String(fixture.id)]?.mu!==undefined)continue;
     const base=parseFixtureDate(fixture.date);
@@ -207,27 +245,31 @@ export async function autoImportResults(){
         if(!res.ok){console.warn('autoImport scoreboard',ymd,res.status);continue}
         const data=await res.json();
         if(applyScoreboardEvents(data.events||[],[fixture])){
-          changed=true;
+          changed=true;sbFilled++;
           break;
         }
       }catch(e){console.warn('autoImport',ymd,e)}
     }
   }
 
+  if(S.feed)S.feed.scoreboard=toCheck.length?(sbFilled?`ok:${sbFilled}`:'miss'):'idle';
+
   /* Always attach / correct highlight videos for played fixtures */
+  let hlFilled=0;
   for(const f of FIXTURES){
     const key=String(f.id),rec=S.records[key];
     if(!rec||rec.mu===undefined)continue;
     const known=HIGHLIGHT_IDS[f.id];
     if(known){
       if(rec.videoId!==known.id||(known.extended&&rec.videoExtended!==known.extended)){
-        rec.videoId=known.id;rec.videoExtended=known.extended||null;changed=true;
+        rec.videoId=known.id;rec.videoExtended=known.extended||null;changed=true;hlFilled++;
       }
     }else if(!rec.videoId){
       const found=await searchHighlights(f);
-      if(found){rec.videoId=found.id;rec.videoExtended=found.extended;changed=true}
+      if(found){rec.videoId=found.id;rec.videoExtended=found.extended;changed=true;hlFilled++}
     }
   }
+  if(S.feed){S.feed.highlights=hlFilled?`ok:${hlFilled}`:'idle';S.feed.lastRun=Date.now()}
   if(changed){try{await saveData()}catch(_){}}
 }
 

@@ -150,8 +150,17 @@ function applyScoreboardEvents(events, fixtures){
   return changed;
 }
 
-export async function autoImportResults(){
-  /* Seed / correct curated results — KNOWN_RESULTS always win over stale manual or wrong auto scores */
+/** True if value looks like a real football score (0–20 int). */
+function isSaneScore(v){
+  const n=+v;
+  return Number.isFinite(n) && Number.isInteger(n) && n>=0 && n<=20;
+}
+
+/**
+ * Force KNOWN_RESULTS onto records whenever stored score is missing, wrong, or absurd.
+ * Call after Firebase load so manual/stale cloud data cannot stick (e.g. Roma 4–53).
+ */
+export function correctKnownResults(){
   let changed=false;
   for(const f of FIXTURES){
     const key=String(f.id);
@@ -160,18 +169,25 @@ export async function autoImportResults(){
     if(!isOnOrAfterMatchDay(f))continue;
     const prev=S.records[key]||S.records[f.id];
     const mu=+known.mu, opp=+known.opp;
-    const mismatch=!prev || prev.mu===undefined || +prev.mu!==mu || +prev.opp!==opp;
+    const prevBad=!prev || prev.mu===undefined || !isSaneScore(prev.mu) || !isSaneScore(prev.opp);
+    const mismatch=prevBad || +prev.mu!==mu || +prev.opp!==opp;
     if(!mismatch)continue;
     const hl=HIGHLIGHT_IDS[f.id];
     S.records[key]={
       mu,opp,auto:true,
       highlight:known.highlight||`Full time · Man United ${mu}–${opp} ${f.opp}.`,
-      videoId:hl?.id||prev?.videoId||null,
-      videoExtended:hl?.extended||prev?.videoExtended||null,
+      videoId:hl?.id||null,
+      videoExtended:hl?.extended||null,
       source:'known'
     };
+    if(f.id!==key && S.records[f.id]) delete S.records[f.id];
     changed=true;
   }
+  return changed;
+}
+
+export async function autoImportResults(){
+  let changed=correctKnownResults();
   if(changed){try{await saveData()}catch(_){}}
 
   /* UCL via API-Football (when key is set) */

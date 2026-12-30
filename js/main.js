@@ -6,7 +6,7 @@ import { STORAGE_KEY } from './constants.js';
 import { S } from './state.js';
 import { nextUnplayed } from './ui-buildup.js';
 import { render } from './ui.js';
-import { fetchStandings, autoImportResults, fetchNews, seedInjuries } from './data.js';
+import { fetchStandings, autoImportResults, correctKnownResults, saveData, fetchNews, seedInjuries } from './data.js';
 
 function loadLocalRecords(){
   try{
@@ -44,6 +44,9 @@ function attachRecordsListener(){
       const n={};
       Object.keys(S.records).forEach(k=>{n[String(k)]=S.records[k]});
       S.records=n;
+      /* Fix wrong/manual/absurd scores (e.g. Roma 4–53) before they stick in localStorage */
+      const fixed=correctKnownResults();
+      if(fixed){try{await saveData()}catch(_){}}
       try{localStorage.setItem(STORAGE_KEY,JSON.stringify(S.records))}catch(_){}
       render();
       await hydrate();

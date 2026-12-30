@@ -108,8 +108,50 @@ export async function importUclFromApiFootball(){
   return changed;
 }
 
+function ymdOffsets(baseDate){
+  const out=[];
+  for(const delta of [0,-1,1]){
+    const d=new Date(baseDate.getTime());
+    d.setDate(d.getDate()+delta);
+    out.push(toYmd(d));
+  }
+  return out;
+}
+
+function applyScoreboardEvents(events, fixtures){
+  let changed=false;
+  for(const fixture of fixtures){
+    if(S.records[String(fixture.id)]?.mu!==undefined)continue;
+    for(const ev of events){
+      const st=ev.status?.type||{};
+      const completed=!!st.completed || st.name==='STATUS_FULL_TIME' || (st.state||'')==='post';
+      if(!completed)continue;
+      for(const c of (ev.competitions||[])){
+        const competitors=c.competitors||[];
+        let mu=null,opp=null;
+        for(const t of competitors){
+          if(isManUnited(t.team))mu=t;else opp=t;
+        }
+        if(!mu||!opp)continue;
+        const oppName=opp.team?.displayName||opp.team?.name||'';
+        if(fixture.opp && !namesMatch(oppName,fixture.opp) && !namesMatch(fixture.opp,oppName))continue;
+        const muScore=+mu.score,oppScore=+opp.score;
+        if(Number.isNaN(muScore)||Number.isNaN(oppScore))continue;
+        const key=String(fixture.id);
+        const known=HIGHLIGHT_IDS[fixture.id];
+        const hlText=fixture.venue==='H'
+          ?`Full time · Man United ${muScore}–${oppScore} ${oppName}.`
+          :`Full time · ${oppName} ${oppScore}–${muScore} Man United.`;
+        S.records[key]={mu:muScore,opp:oppScore,auto:true,highlight:hlText,videoId:known?.id||null,videoExtended:known?.extended||null};
+        changed=true;
+      }
+    }
+  }
+  return changed;
+}
+
 export async function autoImportResults(){
-  /* Seed curated results (UCL etc.) that the PL scoreboard cannot provide */
+  /* Seed curated results (UCL + date-mismatch safety net) */
   let changed=false;
   for(const f of FIXTURES){
     const key=String(f.id);
@@ -130,7 +172,6 @@ export async function autoImportResults(){
   /* UCL via API-Football (when key is set) */
   try{await importUclFromApiFootball()}catch(e){console.warn('UCL import',e)}
 
-  /* Allow retries while unfinished fixtures still lack scores (match can finish mid-afternoon). */
   const toCheck=FIXTURES.filter(f=>{
     const rec=S.records[f.id]||S.records[String(f.id)];
     return !(rec&&rec.mu!==undefined) && isOnOrAfterMatchDay(f);
@@ -147,47 +188,24 @@ export async function autoImportResults(){
     if(changed){try{await saveData()}catch(_){}}
     return;
   }
-  const byDate={};
+
+  /* Group by fixture date, then try that day ±1 if needed */
   for(const fixture of toCheck){
-    const ymd=toYmd(parseFixtureDate(fixture.date));
-    (byDate[ymd]=byDate[ymd]||[]).push(fixture);
-  }
-  for(const [ymd,fixtures] of Object.entries(byDate)){
-    try{
-      const res=await fetch(`${API_BASE}/scoreboard?dates=${ymd}`);
-      if(!res.ok){console.warn('autoImport scoreboard',ymd,res.status);continue}
-      const data=await res.json();
-      const events=data.events||[];
-      for(const fixture of fixtures){
-        if(S.records[String(fixture.id)]?.mu!==undefined)continue;
-        for(const ev of events){
-          const st=ev.status?.type||{};
-          const completed=!!st.completed || st.name==='STATUS_FULL_TIME' || (st.state||'')==='post';
-          if(!completed)continue;
-          const comps=ev.competitions||[];
-          for(const c of comps){
-            const competitors=c.competitors||[];
-            let mu=null,opp=null;
-            for(const t of competitors){
-              if(isManUnited(t.team))mu=t;else opp=t;
-            }
-            if(!mu||!opp)continue;
-            const oppName=opp.team?.displayName||opp.team?.name||'';
-            if(fixture.opp && !namesMatch(oppName,fixture.opp) && !namesMatch(fixture.opp,oppName))continue;
-            const muScore=+mu.score,oppScore=+opp.score;
-            if(Number.isNaN(muScore)||Number.isNaN(oppScore))continue;
-            const key=String(fixture.id);
-            const known=HIGHLIGHT_IDS[fixture.id];
-            const hlText=fixture.venue==='H'
-              ?`Full time · Man United ${muScore}–${oppScore} ${oppName}.`
-              :`Full time · ${oppName} ${oppScore}–${muScore} Man United.`;
-            S.records[key]={mu:muScore,opp:oppScore,auto:true,highlight:hlText,videoId:known?.id||null,videoExtended:known?.extended||null};
-            changed=true;
-          }
+    if(S.records[String(fixture.id)]?.mu!==undefined)continue;
+    const base=parseFixtureDate(fixture.date);
+    for(const ymd of ymdOffsets(base)){
+      try{
+        const res=await fetch(`${API_BASE}/scoreboard?dates=${ymd}`);
+        if(!res.ok){console.warn('autoImport scoreboard',ymd,res.status);continue}
+        const data=await res.json();
+        if(applyScoreboardEvents(data.events||[],[fixture])){
+          changed=true;
+          break;
         }
-      }
-    }catch(e){console.warn('autoImport',ymd,e)}
+      }catch(e){console.warn('autoImport',ymd,e)}
+    }
   }
+
   for(const f of FIXTURES){
     const key=String(f.id),rec=S.records[key];
     if(!rec||rec.mu===undefined)continue;
